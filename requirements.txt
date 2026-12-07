@@ -1,0 +1,5 @@
+pyyaml
+bandit
+streamlit
+pandas
+flask

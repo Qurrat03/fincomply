@@ -1,0 +1,252 @@
+version: '0.3'
+controls:
+- id: SEC-01
+  title: No hardcoded secrets in code
+  tool: Gitleaks + built-in pattern check
+  severity: Critical
+  pci_dss: Req. 6 and 8 (supporting relevance, where applicable)
+  sbp_trm: '6.H(b)(i): protection of API keys and access tokens'
+  limit: Detects likely secret patterns; cannot show whether a key is active, exposed elsewhere or rotated after exposure.
+  root_cause: A credential was written directly into source code or configuration.
+  remediation: Remove the key, rotate it at the provider, and load the replacement from an environment variable or secret manager.
+  impact:
+    financial: High
+    operational: High
+    compliance: High
+    customer_trust: High
+  fix_example:
+    before: API_KEY = "<hardcoded value>"
+    after: API_KEY = os.getenv("PAYMENT_GATEWAY_API_KEY")
+- id: DEP-01
+  title: No known critical vulnerable dependencies
+  tool: Trivy
+  severity: High
+  pci_dss: Req. 6 (vulnerability identification and patching, where applicable)
+  sbp_trm: '6.D(a)-(b): vulnerability assessment and scanning; 6.F(a)-(b): patching'
+  limit: Depends on vulnerability database coverage; cannot show exploitability or that fixes were completed.
+  root_cause: An old library version with a known critical vulnerability is pinned in the dependency file.
+  remediation: Upgrade the listed packages to the fixed versions and re-run the scan.
+  impact:
+    financial: High
+    operational: High
+    compliance: High
+    customer_trust: High
+  fix_example:
+    before: PyYAML==5.3
+    after: PyYAML==6.0.2
+- id: CON-01
+  title: Container does not run as root
+  tool: Custom Dockerfile check
+  severity: High
+  pci_dss: Req. 2 and 7 (supporting engineering practice, where applicable)
+  sbp_trm: '6.B(c): least privilege (indirect relationship)'
+  limit: Checks the build file; cannot show the privileges of the running container.
+  root_cause: The Dockerfile has no non-root USER instruction, so processes run with full privileges.
+  remediation: Create a non-root user in the Dockerfile and add a USER instruction before the start command.
+  impact:
+    financial: Medium
+    operational: High
+    compliance: Medium
+    customer_trust: Medium
+  fix_example:
+    before: 'FROM python:3.12-slim
+
+      CMD ["python", "app.py"]'
+    after: 'RUN useradd --create-home appuser
+
+      USER appuser
+
+      CMD ["python", "app.py"]'
+- id: CON-02
+  title: Base image is pinned, not "latest"
+  tool: Custom Dockerfile check
+  severity: Medium
+  pci_dss: Req. 2 (supporting hardening practice; no direct pinning requirement claimed)
+  sbp_trm: No direct clause identified; supporting practice only
+  limit: Checks that the image reference is pinned; cannot show that the image is secure or up to date.
+  root_cause: The base image uses the 'latest' tag or no tag, so builds are not repeatable.
+  remediation: Pin the base image to a specific version tag (or digest) and update it on a schedule.
+  impact:
+    financial: Low
+    operational: Medium
+    compliance: Low
+    customer_trust: Low
+  fix_example:
+    before: FROM python:latest
+    after: FROM python:3.12-slim
+- id: CRY-01
+  title: No insecure transport settings
+  tool: Custom configuration check
+  severity: High
+  pci_dss: Req. 4 (protect data in transmission, where applicable)
+  sbp_trm: '6.H(c): strong encryption for sensitive data sent through APIs'
+  limit: A configuration check cannot show that every live connection uses valid, strong encryption.
+  root_cause: A service endpoint is configured with plain http:// or TLS verification is turned off.
+  remediation: Use https:// endpoints and keep certificate verification enabled.
+  impact:
+    financial: High
+    operational: Medium
+    compliance: High
+    customer_trust: High
+  fix_example:
+    before: 'payment_gateway_url: "http://pay-gateway.example-bank.pk/api/v1"'
+    after: 'payment_gateway_url: "https://pay-gateway.example-bank.pk/api/v1"'
+- id: LOG-01
+  title: Payment-event logging is configured
+  tool: Custom code check
+  severity: High
+  pci_dss: Req. 10 (logging and monitoring, where applicable)
+  sbp_trm: '6.J(a): system logs; 6.H(e): third-party API session logs'
+  limit: Cannot show that logs are complete, protected, reviewed or kept for the required period.
+  root_cause: The application code has no logging of payment events, so actions cannot be traced.
+  remediation: Add structured logging for payment events (without logging card data or secrets).
+  impact:
+    financial: Medium
+    operational: High
+    compliance: High
+    customer_trust: Medium
+  fix_example:
+    before: '# no logging of payment events'
+    after: logger.info("payment_event amount=%s", amount)
+- id: AUTH-01
+  title: Payment endpoints require authentication
+  tool: Custom code check
+  severity: High
+  pci_dss: Req. 7 and 8 (where applicable)
+  sbp_trm: '6.B(b): default authentication settings; 6.B(c): least privilege (supporting)'
+  limit: Finding an authentication decorator or header check does not prove that every endpoint is protected or that authorization is correct.
+  root_cause: A payment route is defined without any visible authentication check.
+  remediation: Protect payment routes with an authentication decorator or middleware and reject requests without a valid token.
+  impact:
+    financial: High
+    operational: Medium
+    compliance: High
+    customer_trust: High
+  fix_example:
+    before: '@app.route("/pay", methods=["POST"])
+
+      def pay():'
+    after: '@app.route("/pay", methods=["POST"])
+
+      @require_auth
+
+      def pay():'
+- id: DB-01
+  title: Database not publicly exposed
+  tool: Custom configuration check
+  severity: High
+  pci_dss: Req. 1 and 2 (where applicable)
+  sbp_trm: '6.E(b): application and database security; 6.C(i): closing unnecessary ports'
+  limit: Checks configuration files; cannot show real network exposure, firewall rules or cloud settings.
+  root_cause: A database port is published to all network interfaces in the container configuration.
+  remediation: Remove the published database port, or bind it to 127.0.0.1 and reach the database only on the private network.
+  impact:
+    financial: High
+    operational: High
+    compliance: High
+    customer_trust: High
+  fix_example:
+    before: "ports:\n  - \"5432:5432\""
+    after: '# no published port: only the api service reaches the database'
+- id: ACC-01
+  title: No default or weak passwords in configuration
+  tool: Custom configuration check
+  severity: High
+  pci_dss: Req. 2 and 8 (where applicable)
+  sbp_trm: '6.B(b): default authentication settings deactivated and changed before live rollout'
+  limit: Detects common weak literal values only; cannot show that real passwords are strong or rotated.
+  root_cause: A default or easily guessed password is written in a configuration file.
+  remediation: Replace it with a strong secret loaded from an environment variable or secret manager.
+  impact:
+    financial: High
+    operational: High
+    compliance: High
+    customer_trust: High
+  fix_example:
+    before: 'POSTGRES_PASSWORD: admin'
+    after: 'POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}'
+- id: PY-01
+  title: No unsafe dynamic code execution (eval/exec)
+  tool: Bandit
+  severity: High
+  pci_dss: Req. 6 (secure software development, where applicable)
+  sbp_trm: No direct clause identified; supports the application security objective in 6.E(b)
+  limit: Pattern-based; cannot show whether untrusted input actually reaches the call.
+  root_cause: The code evaluates dynamically supplied text as program code.
+  remediation: Replace dynamic evaluation with explicit logic or a server-side allow-list, and never evaluate client input.
+  impact:
+    financial: High
+    operational: High
+    compliance: Medium
+    customer_trust: High
+  fix_example:
+    before: discount = eval(data.get("discount_rule"))
+    after: discount = DISCOUNT_RATES.get(data.get("discount_code"), 0.0)
+- id: PY-02
+  title: No shell commands built from input
+  tool: Bandit
+  severity: High
+  pci_dss: Req. 6 (secure software development, where applicable)
+  sbp_trm: No direct clause identified; supports the application security objective in 6.E(b)
+  limit: Flags shell usage; cannot prove that the input is attacker-controlled.
+  root_cause: A shell command is run with shell=True, which can allow command injection.
+  remediation: 'Avoid the shell: pass arguments as a list and validate all inputs.'
+  impact:
+    financial: High
+    operational: High
+    compliance: Medium
+    customer_trust: High
+  fix_example:
+    before: subprocess.run("echo payment " + account, shell=True)
+    after: 'subprocess.run(["echo", "payment", account])  # no shell, validated input'
+- id: PY-03
+  title: No weak cryptographic hash or cipher usage
+  tool: Bandit
+  severity: Medium
+  pci_dss: Req. 3 and 4 (strong cryptography, where applicable)
+  sbp_trm: '6.H(c): strong encryption standards (indirect relationship)'
+  limit: Flags known weak algorithms; cannot show that the data is security-sensitive or that all other algorithms are strong.
+  root_cause: A weak algorithm such as MD5 is used for a security purpose.
+  remediation: Use SHA-256 or stronger (or a proper password hashing function) and approved ciphers.
+  impact:
+    financial: Medium
+    operational: Low
+    compliance: Medium
+    customer_trust: Medium
+  fix_example:
+    before: hashlib.md5(value).hexdigest()
+    after: hashlib.sha256(value).hexdigest()
+- id: CFG-01
+  title: Debug mode is disabled
+  tool: Custom configuration check
+  severity: Medium
+  pci_dss: Req. 2 and 6 (where applicable)
+  sbp_trm: No direct clause identified; supports secure configuration under 6.E(b)
+  limit: Checks code and configuration files only; cannot show runtime environment settings.
+  root_cause: Debug mode is switched on, which can expose internal details and an interactive console.
+  remediation: Disable debug mode in production and control it with an environment setting.
+  impact:
+    financial: Medium
+    operational: Medium
+    compliance: Medium
+    customer_trust: Medium
+  fix_example:
+    before: app.run(host="0.0.0.0", debug=True)
+    after: 'app.run(host="0.0.0.0")  # debug off in production'
+- id: LOG-02
+  title: No sensitive data written to logs
+  tool: Custom code check
+  severity: High
+  pci_dss: Req. 3 and 10 (where applicable)
+  sbp_trm: '6.J(a): logs protected against unauthorized access; 6.E(b): handling of PII (supporting)'
+  limit: Keyword-based check; cannot detect every sensitive value or confirm how logs are protected.
+  root_cause: Card numbers, passwords or similar values are passed to logging or console output.
+  remediation: Log references or masked values only, and never log card numbers, passwords, CNIC numbers or secrets.
+  impact:
+    financial: High
+    operational: Low
+    compliance: High
+    customer_trust: High
+  fix_example:
+    before: print("Processing card", card_number)
+    after: logger.info("payment_event ref=%s", reference)

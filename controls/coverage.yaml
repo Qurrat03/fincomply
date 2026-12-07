@@ -1,0 +1,321 @@
+# SBP TRM Framework Section 6: how each paragraph can be evidenced by FinComply (requirement text paraphrased from the annex).
+# Automated = a check is built; Partial = built check gives supporting evidence only; Planned = could be automated, not built; Manual = needs human or organizational evidence.
+items:
+- id: 6.A(a)
+  framework: SBP TRM
+  requirement: Keep a classified record of roles, IT assets, critical functions and third-party providers
+  assessment: Manual
+  controls: []
+  note: Needs an asset register kept by the organization
+- id: 6.A(b)
+  framework: SBP TRM
+  requirement: Maintain a data flow diagram of network resources and dependencies
+  assessment: Manual
+  controls: []
+  note: Needs architecture documents
+- id: 6.A(c)
+  framework: SBP TRM
+  requirement: Assess the risk of hardware or software that is end-of-life or end-of-support
+  assessment: Planned
+  controls: []
+  note: Could be checked for runtime and base-image versions; not built yet
+- id: 6.B(a)
+  framework: SBP TRM
+  requirement: Define and administer access privileges through policies and controls
+  assessment: Manual
+  controls: []
+  note: Policy and process evidence
+- id: 6.B(b)
+  framework: SBP TRM
+  requirement: Deactivate and change default authentication settings before going live
+  assessment: Partial
+  controls:
+  - ACC-01
+  - AUTH-01
+  note: Checks weak default passwords in configuration only
+- id: 6.B(c)
+  framework: SBP TRM
+  requirement: Grant access under the least-privilege principle
+  assessment: Partial
+  controls:
+  - CON-01
+  note: Container privilege check is an indirect indicator
+- id: 6.B(d)
+  framework: SBP TRM
+  requirement: Limit, lock and end sessions after inactivity
+  assessment: Planned
+  controls: []
+  note: Session timeout settings could be checked in configuration
+- id: 6.B(e)
+  framework: SBP TRM
+  requirement: Privileged access on need basis with MFA and logged, reviewed activity
+  assessment: Manual
+  controls: []
+  note: Operational evidence
+- id: 6.B(f)
+  framework: SBP TRM
+  requirement: Review user access at regular intervals
+  assessment: Manual
+  controls: []
+  note: Operational evidence
+- id: 6.B(g)
+  framework: SBP TRM
+  requirement: Control removable media and portable devices
+  assessment: Manual
+  controls: []
+  note: Endpoint policy evidence
+- id: 6.B(h)
+  framework: SBP TRM
+  requirement: Apply precautions including MFA for remote or work-from-home access
+  assessment: Manual
+  controls: []
+  note: Operational evidence
+- id: 6.C(a)
+  framework: SBP TRM
+  requirement: Configure and periodically check network device security rules
+  assessment: Manual
+  controls: []
+  note: Network team evidence
+- id: 6.C(b)
+  framework: SBP TRM
+  requirement: Segment the network by role, location and environment
+  assessment: Manual
+  controls: []
+  note: Could be partly checked with infrastructure-as-code scanning later
+- id: 6.C(c)
+  framework: SBP TRM
+  requirement: Use a multi-layered model to monitor and filter network traffic
+  assessment: Manual
+  controls: []
+  note: Architecture evidence
+- id: 6.C(d)
+  framework: SBP TRM
+  requirement: Monitor network and system logs proactively and centrally
+  assessment: Manual
+  controls: []
+  note: Operational evidence
+- id: 6.C(e)
+  framework: SBP TRM
+  requirement: Run automated monitoring such as SIEM and SOC
+  assessment: Manual
+  controls: []
+  note: Operational evidence
+- id: 6.C(f)
+  framework: SBP TRM
+  requirement: Use anti-malware that scans incoming data
+  assessment: Manual
+  controls: []
+  note: Operational evidence
+- id: 6.C(g)
+  framework: SBP TRM
+  requirement: Allow only validated applications and services to run
+  assessment: Manual
+  controls: []
+  note: Operational evidence
+- id: 6.C(h)
+  framework: SBP TRM
+  requirement: Allow only verified devices on the network
+  assessment: Manual
+  controls: []
+  note: Operational evidence
+- id: 6.C(i)
+  framework: SBP TRM
+  requirement: Scan open and listening ports and close unnecessary ones
+  assessment: Partial
+  controls:
+  - DB-01
+  note: Checks published ports in container configuration only
+- id: 6.D(a)
+  framework: SBP TRM
+  requirement: Run risk-based security assessments including vulnerability assessment and penetration testing
+  assessment: Partial
+  controls:
+  - DEP-01
+  - PY-01
+  - PY-02
+  - PY-03
+  note: Scans give evidence; penetration testing is manual
+- id: 6.D(b)
+  framework: SBP TRM
+  requirement: Run regular vulnerability scanning with frequency based on criticality
+  assessment: Partial
+  controls:
+  - DEP-01
+  note: Pipeline runs a scan on every code change
+- id: 6.D(c)
+  framework: SBP TRM
+  requirement: Penetration-test externally facing services at least yearly and after major change
+  assessment: Manual
+  controls: []
+  note: Needs a testing provider
+- id: 6.D(d)
+  framework: SBP TRM
+  requirement: Fix testing deficiencies within defined timeframes and report recurring issues
+  assessment: Partial
+  controls: []
+  note: Scan history and lifecycle tracking show time to fix
+- id: 6.E(a)
+  framework: SBP TRM
+  requirement: Operate data leak prevention for critical business and customer information
+  assessment: Manual
+  controls: []
+  note: Operational tooling
+- id: 6.E(b)
+  framework: SBP TRM
+  requirement: Apply application and database security controls, especially for PII
+  assessment: Partial
+  controls:
+  - DB-01
+  - PY-01
+  - PY-02
+  - CFG-01
+  - LOG-02
+  note: Several code and configuration indicators
+- id: 6.E(c)
+  framework: SBP TRM
+  requirement: Follow PCI DSS when storing payment card data
+  assessment: Partial
+  controls:
+  - SEC-01
+  - CRY-01
+  - LOG-02
+  note: PCI scope must be decided first; only some requirements are code-checkable
+- id: 6.E(d)
+  framework: SBP TRM
+  requirement: Keep offline, encrypted, tested backups
+  assessment: Manual
+  controls: []
+  note: Operational evidence
+- id: 6.F(a)
+  framework: SBP TRM
+  requirement: Document a mechanism to identify and apply vendor patches
+  assessment: Manual
+  controls: []
+  note: Process evidence
+- id: 6.F(b)
+  framework: SBP TRM
+  requirement: Apply security patches within a defined time, critical ones immediately
+  assessment: Partial
+  controls:
+  - DEP-01
+  note: Detects known-vulnerable dependencies; cannot show patch timelines
+- id: 6.F(c)
+  framework: SBP TRM
+  requirement: Test patches and changes in non-production before production
+  assessment: Manual
+  controls: []
+  note: Process evidence
+- id: 6.F(d)
+  framework: SBP TRM
+  requirement: Prioritize patching of internet-facing servers and software
+  assessment: Manual
+  controls: []
+  note: Process evidence
+- id: 6.F(e)
+  framework: SBP TRM
+  requirement: Consider a centralized or virtual patch management system
+  assessment: Manual
+  controls: []
+  note: Operational evidence
+- id: 6.F(f)
+  framework: SBP TRM
+  requirement: Update anti-virus automatically and scan regularly
+  assessment: Manual
+  controls: []
+  note: Operational evidence
+- id: 6.G(a)
+  framework: SBP TRM
+  requirement: Create, maintain and exercise a cyber-incident response plan
+  assessment: Manual
+  controls: []
+  note: Document and exercise evidence
+- id: 6.G(b)
+  framework: SBP TRM
+  requirement: Investigate control deficiencies behind incidents
+  assessment: Manual
+  controls: []
+  note: Process evidence
+- id: 6.G(c)
+  framework: SBP TRM
+  requirement: Analyze impact and root cause after incidents and prevent recurrence
+  assessment: Manual
+  controls: []
+  note: Process evidence
+- id: 6.G(d)
+  framework: SBP TRM
+  requirement: Report technology incidents to SBP immediately using the template
+  assessment: Manual
+  controls: []
+  note: Process evidence
+- id: 6.H(a)
+  framework: SBP TRM
+  requirement: Assess the risk of third-party API integrations
+  assessment: Manual
+  controls: []
+  note: Risk assessment evidence
+- id: 6.H(b)(i)
+  framework: SBP TRM
+  requirement: Protect API keys and access tokens used for confidential data exchange
+  assessment: Automated
+  controls:
+  - SEC-01
+  note: Detects secrets in code; cannot prove production secret handling
+- id: 6.H(b)(ii)
+  framework: SBP TRM
+  requirement: Set a reasonable expiry time for access tokens
+  assessment: Planned
+  controls: []
+  note: Token expiry settings could be checked in configuration
+- id: 6.H(c)
+  framework: SBP TRM
+  requirement: Use strong encryption and key management for sensitive API data in transit
+  assessment: Partial
+  controls:
+  - CRY-01
+  - PY-03
+  note: Configuration and algorithm indicators only
+- id: 6.H(d)
+  framework: SBP TRM
+  requirement: Security-test APIs with third parties before production
+  assessment: Partial
+  controls: []
+  note: Pipeline scans give some evidence
+- id: 6.H(e)
+  framework: SBP TRM
+  requirement: Log third-party sessions with identity, time, transactions and data accessed
+  assessment: Partial
+  controls:
+  - LOG-01
+  note: Checks that logging exists, not that it is complete
+- id: 6.I(a)
+  framework: SBP TRM
+  requirement: Collect and analyze cyber threat information
+  assessment: Manual
+  controls: []
+  note: Process evidence
+- id: 6.I(b)
+  framework: SBP TRM
+  requirement: Monitor cyber intelligence and join information-sharing arrangements
+  assessment: Manual
+  controls: []
+  note: Process evidence
+- id: 6.J(a)
+  framework: SBP TRM
+  requirement: Collect, review, retain and protect system logs with minimum logging baseline
+  assessment: Partial
+  controls:
+  - LOG-01
+  - LOG-02
+  note: Checks logging in code and sensitive data in logs
+- id: 6.J(b)
+  framework: SBP TRM
+  requirement: Baseline normal system activity and compare against it
+  assessment: Manual
+  controls: []
+  note: Operational evidence
+- id: 6.J(c)
+  framework: SBP TRM
+  requirement: Escalate suspicious activity to stakeholders
+  assessment: Manual
+  controls: []
+  note: Process evidence
