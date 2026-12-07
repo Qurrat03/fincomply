@@ -1,25 +1,40 @@
-"""Demo payment API (DELIBERATELY INSECURE - for FinComply demonstration only)."""
+"""Demo payment API (fixed version for FinComply demonstration)."""
 import hashlib
-import subprocess
+import logging
+import os
+from functools import wraps
 from flask import Flask, request, jsonify
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("payments")
 
 app = Flask(__name__)
 
-PAYMENT_GATEWAY_API_KEY = "pgw_live_8f3Kd92xQ7mZ4nB6vC1lJ0hGt5RwYe"   # hardcoded secret (SEC-01)
+PAYMENT_GATEWAY_API_KEY = os.getenv("PAYMENT_GATEWAY_API_KEY")   # loaded from environment / secret manager
+API_TOKEN = os.getenv("PAYMENT_API_TOKEN")
+DISCOUNT_RATES = {"standard": 0.0, "staff": 0.1}                 # server-side allow-list instead of eval
+
+
+def require_auth(f):
+    @wraps(f)
+    def wrapper(*args, **kwargs):
+        if not API_TOKEN or request.headers.get("Authorization") != "Bearer " + API_TOKEN:
+            return jsonify({"error": "unauthorized"}), 401
+        return f(*args, **kwargs)
+    return wrapper
 
 
 @app.route("/pay", methods=["POST"])
+@require_auth
 def pay():
     data = request.get_json(force=True)
     amount = data.get("amount")
     account = data.get("account")
-    card_number = data.get("card_number")
-    discount = eval(data.get("discount_rule", "0"))                 # unsafe dynamic code execution (PY-01)
-    receipt_id = hashlib.md5(str(account).encode()).hexdigest()     # weak hash for receipt id (PY-03)
-    subprocess.run("echo payment " + str(account), shell=True)      # shell command built from input (PY-02)
-    print("Processing card", card_number, "for", account)           # sensitive data printed (LOG-02)
+    discount = DISCOUNT_RATES.get(data.get("discount_code", "standard"), 0.0)
+    receipt_id = hashlib.sha256(str(account).encode()).hexdigest()
+    logger.info("payment_event amount=%s account_ref=%s receipt=%s", amount, str(account)[-4:], receipt_id[:8])
     return jsonify({"status": "accepted", "amount": amount, "receipt": receipt_id, "discount": discount})
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)                  # debug mode on (CFG-01)
+    app.run(host="0.0.0.0", port=5000)
