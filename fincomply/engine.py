@@ -1,6 +1,6 @@
 """Map + Assess + Enforce: evaluates controls, assigns risk level and decides PASS / WARN / BLOCK."""
 import yaml
-from . import scanners, checks, evidence
+from . import scanners, checks, evidence, custom_rules
 
 BLOCKING = ("Critical", "High")
 
@@ -8,7 +8,7 @@ def load_controls(path):
     with open(path, encoding="utf-8") as f:
         return yaml.safe_load(f)["controls"]
 
-def evaluate(target, controls, workdir):
+def evaluate(target, controls, workdir, offline=False):
     status = {}      # scanner -> message
     findings = {c["id"]: [] for c in controls}
     evaluated = {c["id"]: True for c in controls}
@@ -24,7 +24,7 @@ def evaluate(target, controls, workdir):
     status["builtin-secret-pattern"] = "ok"
 
     # DEP-01: Trivy (critical fails the control, high is advisory)
-    tv, msg = scanners.run_trivy(target, workdir); status["trivy"] = msg
+    tv, msg = scanners.run_trivy(target, workdir, offline); status["trivy"] = msg
     if tv is None:
         evaluated["DEP-01"] = False
     else:
@@ -49,6 +49,9 @@ def evaluate(target, controls, workdir):
         for f in fn(target):
             f.update({"source": "custom-check", "fails": True}); findings[cid].append(f)
 
+    for c in controls:
+        if c.get("origin") == "custom":
+            findings[c["id"]] = custom_rules.run(c["custom_rule"], target)
     for cid, fl in findings.items():
         for f in fl: evidence.enrich(f, cid, target)
     results = []

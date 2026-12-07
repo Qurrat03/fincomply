@@ -1,0 +1,18 @@
+# Custom policy rules created from the FinComply dashboard (admin only). Commit this file so the pipeline applies the same policy.
+rules:
+- id: CUS-01
+  enabled: true
+  created_by: Admin
+  created_at: 2026-12-07 05:34
+  title: No console printing in production code
+  type: forbidden_text
+  pattern: print(
+  regex: false
+  globs: '*.py'
+  path: ''
+  package: ''
+  severity: Medium
+  framework: Internal policy
+  reference: ''
+  remediation: Use structured logging instead of raw print() statements so payment events are captured in audit trails.
+  description: ''

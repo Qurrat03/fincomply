@@ -88,22 +88,31 @@ def parse_trivy(data):
                              "title": v.get("Title") or "", "file": res.get("Target"), "source": "trivy"})
     return findings
 
-def run_trivy(target, outdir):
+def run_trivy(target, outdir, offline=False):
+    """Runs Trivy. If the vulnerability database cannot be downloaded, retries with the cached copy (offline mode)."""
     target = Path(target).resolve(); out = Path(outdir).resolve(); out.mkdir(parents=True, exist_ok=True)
     rp = out / "trivy.json"
     if rp.exists(): rp.unlink()
     common = ["fs", "--scanners", "vuln", "--severity", "HIGH,CRITICAL", "--format", "json"]
-    if docker_ok():
-        cmd = ["docker", "run", "--rm", "-v", "%s:/src:ro" % target, "-v", "%s:/out" % out, "-v", "fincomply-trivy-cache:/root/.cache/", "aquasec/trivy:latest"] + common + ["--output", "/out/trivy.json", "/src"]
-    elif shutil.which("trivy"):
-        cmd = ["trivy"] + common + ["--output", str(rp), str(target)]
-    else:
+    use_docker = docker_ok()
+    if not use_docker and not shutil.which("trivy"):
         return None, "Trivy not available (install Docker or the trivy binary)"
-    code, so, se = _run(cmd, timeout=1200)
+    def build(skip_update):
+        extra = ["--skip-db-update"] if skip_update else []
+        if use_docker:
+            return ["docker", "run", "--rm", "-v", "%s:/src:ro" % target, "-v", "%s:/out" % out, "-v", "fincomply-trivy-cache:/root/.cache/", "aquasec/trivy:latest"] + common + extra + ["--output", "/out/trivy.json", "/src"]
+        return ["trivy"] + common + extra + ["--output", str(rp), str(target)]
+    note = ""
+    code, so, se = _run(build(offline), timeout=1200)
+    if offline and rp.exists(): note = " (offline mode: cached vulnerability database)"
+    if not rp.exists() and not offline:
+        code2, so2, se2 = _run(build(True), timeout=600)
+        if rp.exists(): note = " (could not update the vulnerability database, used the cached copy)"
+        else: se = (se or so) + " | retry with cached database: " + (se2 or so2)
     if not rp.exists():
         return None, "trivy failed (exit %s): %s" % (code, (se or so)[-300:])
     try:
-        return parse_trivy(json.loads(rp.read_text(encoding="utf-8"))), "trivy ok"
+        return parse_trivy(json.loads(rp.read_text(encoding="utf-8"))), "trivy ok" + note
     except Exception as e:
         return None, "trivy report unreadable: %s" % e
 

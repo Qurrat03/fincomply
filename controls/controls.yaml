@@ -1,4 +1,4 @@
-version: '0.3'
+version: '0.4'
 controls:
 - id: SEC-01
   title: No hardcoded secrets in code
@@ -17,6 +17,7 @@ controls:
   fix_example:
     before: API_KEY = "<hardcoded value>"
     after: API_KEY = os.getenv("PAYMENT_GATEWAY_API_KEY")
+  category: Secrets & Access
 - id: DEP-01
   title: No known critical vulnerable dependencies
   tool: Trivy
@@ -34,6 +35,7 @@ controls:
   fix_example:
     before: PyYAML==5.3
     after: PyYAML==6.0.2
+  category: Dependencies
 - id: CON-01
   title: Container does not run as root
   tool: Custom Dockerfile check
@@ -57,6 +59,7 @@ controls:
       USER appuser
 
       CMD ["python", "app.py"]'
+  category: Configuration & Infrastructure
 - id: CON-02
   title: Base image is pinned, not "latest"
   tool: Custom Dockerfile check
@@ -74,6 +77,7 @@ controls:
   fix_example:
     before: FROM python:latest
     after: FROM python:3.12-slim
+  category: Configuration & Infrastructure
 - id: CRY-01
   title: No insecure transport settings
   tool: Custom configuration check
@@ -91,6 +95,7 @@ controls:
   fix_example:
     before: 'payment_gateway_url: "http://pay-gateway.example-bank.pk/api/v1"'
     after: 'payment_gateway_url: "https://pay-gateway.example-bank.pk/api/v1"'
+  category: Configuration & Infrastructure
 - id: LOG-01
   title: Payment-event logging is configured
   tool: Custom code check
@@ -108,6 +113,7 @@ controls:
   fix_example:
     before: '# no logging of payment events'
     after: logger.info("payment_event amount=%s", amount)
+  category: Logging & Audit
 - id: AUTH-01
   title: Payment endpoints require authentication
   tool: Custom code check
@@ -131,6 +137,7 @@ controls:
       @require_auth
 
       def pay():'
+  category: Secrets & Access
 - id: DB-01
   title: Database not publicly exposed
   tool: Custom configuration check
@@ -148,6 +155,7 @@ controls:
   fix_example:
     before: "ports:\n  - \"5432:5432\""
     after: '# no published port: only the api service reaches the database'
+  category: Configuration & Infrastructure
 - id: ACC-01
   title: No default or weak passwords in configuration
   tool: Custom configuration check
@@ -165,6 +173,7 @@ controls:
   fix_example:
     before: 'POSTGRES_PASSWORD: admin'
     after: 'POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}'
+  category: Secrets & Access
 - id: PY-01
   title: No unsafe dynamic code execution (eval/exec)
   tool: Bandit
@@ -182,6 +191,7 @@ controls:
   fix_example:
     before: discount = eval(data.get("discount_rule"))
     after: discount = DISCOUNT_RATES.get(data.get("discount_code"), 0.0)
+  category: Code Security
 - id: PY-02
   title: No shell commands built from input
   tool: Bandit
@@ -199,6 +209,7 @@ controls:
   fix_example:
     before: subprocess.run("echo payment " + account, shell=True)
     after: 'subprocess.run(["echo", "payment", account])  # no shell, validated input'
+  category: Code Security
 - id: PY-03
   title: No weak cryptographic hash or cipher usage
   tool: Bandit
@@ -216,6 +227,7 @@ controls:
   fix_example:
     before: hashlib.md5(value).hexdigest()
     after: hashlib.sha256(value).hexdigest()
+  category: Code Security
 - id: CFG-01
   title: Debug mode is disabled
   tool: Custom configuration check
@@ -233,6 +245,7 @@ controls:
   fix_example:
     before: app.run(host="0.0.0.0", debug=True)
     after: 'app.run(host="0.0.0.0")  # debug off in production'
+  category: Configuration & Infrastructure
 - id: LOG-02
   title: No sensitive data written to logs
   tool: Custom code check
@@ -250,3 +263,4 @@ controls:
   fix_example:
     before: print("Processing card", card_number)
     after: logger.info("payment_event ref=%s", reference)
+  category: Logging & Audit

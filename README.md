@@ -11,27 +11,21 @@ Detect → Map → Assess → Enforce → Evidence. Compliance-assistance protot
 - Dashboard:  `python -m streamlit run dashboard/app.py`
 - Switch the demo app:  `python scripts/switch.py good`  (fixed)  /  `python scripts/switch.py bad`  (vulnerable)
 - Tests:  `python -m unittest tests.test_fincomply -v`
+- Offline (no Wi-Fi): `python -m fincomply scan demo-app --offline` uses the cached Trivy database. Pre-cache it while online:  `docker run --rm -v fincomply-trivy-cache:/root/.cache/ aquasec/trivy:latest image --download-db-only`
 - Options:  `--daily-tx 10000 --downtime-hours 2 --loss-per-tx 500` (illustrative exposure inputs), `--no-fail` (never block)
 
-## Exhibition demo (about 2 minutes)
-1. `python scripts/switch.py bad`, commit and push: GitHub Action runs and FAILS (build blocked).
-2. Show the Action summary and the dashboard (control, mapping, root cause, fix, business impact).
-3. `python scripts/switch.py good`, commit and push: GitHub Action PASSES, new evidence report is created.
-4. Dashboard: scan history shows failed controls going from 5 to 0.
-Keep a recorded video and a local run as backup.
+## v4: roles, custom policy rules, audit log
+- First run of the dashboard asks you to create the administrator account (no default passwords). Users, roles and the audit log are stored in a local SQLite file (`fincomply.db`, not committed).
+- Roles: **admin** (policy rules, scan control, users, audit log), **auditor** (read-only plus audit log), **viewer** (read-only).
+- Admin can add custom rules from **Policy Rules** without code: forbidden text/pattern, required text, required file, banned package. Each rule has severity, policy source, reference and fix advice, and can be tested before saving.
+- Rules are saved in `controls/custom_rules.yaml`. Commit it so GitHub Actions applies the same policy.
+- Admin can run scans and load the insecure/fixed demo app from **Scan Control**.
+- This is prototype-level access control; production would use the organization's single sign-on.
 
-## Controls (14)
-Main: SEC-01, DEP-01, CON-01, CON-02, CRY-01, LOG-01. Stretch: AUTH-01, DB-01, ACC-01. Added in v3: PY-01 (eval/exec), PY-02 (shell commands), PY-03 (weak hash/cipher), CFG-01 (debug mode), LOG-02 (sensitive data in logs).
-Scanners: Gitleaks, Trivy (Docker), Bandit (pip) and custom checks.
-
-## What each finding shows
-File, line, enclosing function (Python AST), numbered code snippet (secret values redacted), why it failed, SBP/PCI area, before/after fix and the limit of the check.
-
-## Extra views
-- Coverage: all 49 paragraphs of SBP TRM Section 6 marked Automated / Partial / Planned / Manual (controls/coverage.yaml). This is a coverage view, not a compliance percentage.
-- Remediation: finding lifecycle derived from scan history (first detected, open, resolved, verified in which scan).
-- Each scan also writes a SARIF file (GitHub code scanning format).
-
-## How it maps to the report
-Controls and mappings: `controls/controls.yaml` (Table 5 of the Milestone 1 report). Risk rules: Critical/High fail = BLOCK, Medium = WARN, Low = recorded.
-Exposure model: N_a = N_d x (H/24), X = N_a x L (scenario only, actual loss not measured).
+## Exhibition demo (about 3 minutes)
+1. Sign in as admin, **Scan Control**: load the insecure demo app and run a scan. **Overview** shows "Release blocked".
+2. **Findings**: show the exact line, function and fix. 
+3. **Policy Rules**: add a custom rule live (for example no print( in *.py), run a scan, show the new control CUS-01 appear.
+4. Load the fixed demo app, scan again: "Release approved". Show **Remediation** and **Audit Evidence**.
+5. Sign in as a viewer: the policy and scan pages are not available. Show the **Audit Log** as admin.
+Keep a recorded video and a local run as backup. For the pipeline demo push the insecure and then the fixed app to GitHub.

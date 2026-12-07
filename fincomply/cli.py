@@ -1,6 +1,6 @@
 import argparse, os, sys, tempfile
 from pathlib import Path
-from . import engine, exposure, report, coverage
+from . import engine, exposure, report, coverage, custom_rules
 
 C = {"PASS": "\033[92m", "WARN": "\033[93m", "BLOCK": "\033[91m", "FAIL": "\033[91m", "NOT_EVALUATED": "\033[90m", "END": "\033[0m"}
 def col(t, k): return "%s%s%s" % (C.get(k, ""), t, C["END"]) if sys.stdout.isatty() or os.environ.get("FORCE_COLOR") else t
@@ -9,17 +9,18 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="fincomply", description="FinComply: Detect -> Map -> Assess -> Enforce -> Evidence")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("scan", help="scan a project folder")
-    s.add_argument("target"); s.add_argument("--controls", default="controls/controls.yaml"); s.add_argument("--reports-dir", default="reports"); s.add_argument("--coverage", default="controls/coverage.yaml")
+    s.add_argument("target"); s.add_argument("--controls", default="controls/controls.yaml"); s.add_argument("--reports-dir", default="reports"); s.add_argument("--custom-rules", default="controls/custom_rules.yaml"); s.add_argument("--coverage", default="controls/coverage.yaml")
     s.add_argument("--daily-tx", type=float, default=10000); s.add_argument("--downtime-hours", type=float, default=2.0); s.add_argument("--loss-per-tx", type=float, default=500.0)
+    s.add_argument("--offline", action="store_true", help="use the cached Trivy vulnerability database (no download)")
     s.add_argument("--no-fail", action="store_true", help="always exit 0 (do not block the pipeline)")
     a = ap.parse_args(argv)
     target = Path(a.target)
     if not target.is_dir():
         print("Target folder not found: %s" % target); return 2
-    controls = engine.load_controls(a.controls)
+    controls = engine.load_controls(a.controls) + custom_rules.active_controls(a.custom_rules)
     print("\nFinComply scan of %s ..." % target)
     work = tempfile.mkdtemp(prefix="fincomply_")
-    results, status = engine.evaluate(target, controls, work)
+    results, status = engine.evaluate(target, controls, work, a.offline)
     summary = engine.decide(results)
     exp = exposure.exposure(a.daily_tx, a.downtime_hours, a.loss_per_tx)
     rep = report.build_report(target, results, summary, status, exp, a.reports_dir, coverage.summarize(coverage.load(a.coverage)))

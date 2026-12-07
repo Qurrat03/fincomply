@@ -1,6 +1,6 @@
 """Quick checks:  python -m unittest tests.test_fincomply -v"""
 import unittest, tempfile
-from fincomply import checks, scanners, engine, exposure, evidence, lifecycle, coverage
+from fincomply import checks, scanners, engine, exposure, evidence, lifecycle, coverage, custom_rules, store
 
 class T(unittest.TestCase):
     def test_custom_checks_bad(self):
@@ -34,6 +34,39 @@ class T(unittest.TestCase):
         items = coverage.load("controls/coverage.yaml"); self.assertEqual(coverage.summarize(items)["total"], 49)
         c = lambda st, rid, t: {"report_id": rid, "scan_time_utc": t, "controls": [{"id": "SEC-01", "title": "t", "severity": "Critical", "findings": ([{"finding": "k", "file": "a.py", "fails": True}] if st else [])}]}
         rows = lifecycle.build([c(True, "R1", "t1"), c(False, "R2", "t2")]); self.assertEqual(rows[0]["status"], "Resolved"); self.assertEqual(rows[0]["resolved_in"], "R2")
+    def test_trivy_cached_fallback(self):
+        import json, tempfile
+        from pathlib import Path
+        calls = []
+        def fake_run(cmd, timeout=900):
+            calls.append(cmd)
+            if "--skip-db-update" in cmd:
+                out = [a for a in cmd if a.endswith("trivy.json") or a.startswith("/out")]
+                Path(tempfile.gettempdir(), "fc_out", "trivy.json").write_text(json.dumps({"Results": []}))
+                return 0, "", ""
+            return 1, "", "failed to download vulnerability DB"
+        old_run, old_docker = scanners._run, scanners.docker_ok
+        try:
+            scanners._run = fake_run; scanners.docker_ok = lambda: True
+            res, msg = scanners.run_trivy("demo-variants/fixed", Path(tempfile.gettempdir(), "fc_out"))
+        finally:
+            scanners._run, scanners.docker_ok = old_run, old_docker
+        self.assertEqual(res, []); self.assertIn("cached", msg); self.assertEqual(len(calls), 2)
+    def test_custom_rules(self):
+        r = custom_rules.new_rule([], "t", title="No print", type="forbidden_text", pattern="print(", regex=False, globs="*.py", severity="Medium", framework="Internal", reference="")
+        self.assertEqual(custom_rules.validate(r), [])
+        self.assertTrue(custom_rules.run(r, "demo-variants/vulnerable")); self.assertFalse(custom_rules.run(r, "demo-variants/fixed"))
+        bad = dict(r, regex=True, pattern="(a+)+$"); self.assertTrue(custom_rules.validate(bad))
+        self.assertTrue(custom_rules.validate(dict(r, type="required_file", path="../x")))
+        self.assertEqual(custom_rules.to_control(r)["origin"], "custom")
+    def test_store_roles_and_audit(self):
+        import tempfile, os
+        p = os.path.join(tempfile.mkdtemp(), "t.db"); store.init(p)
+        self.assertTrue(store.create_user("bob", "short", "viewer", path=p))
+        self.assertEqual(store.create_user("alice", "LongEnough1", "admin", "setup", path=p), [])
+        self.assertIsNone(store.verify("alice", "wrong", p)); self.assertEqual(store.verify("alice", "LongEnough1", p)["role"], "admin")
+        self.assertTrue(store.set_active("alice", False, "alice", p))   # last admin cannot be disabled
+        self.assertGreaterEqual(len(store.audit_rows(path=p)), 3)
     def test_trivy_parser(self):
         d = {"Results": [{"Target": "requirements.txt", "Vulnerabilities": [{"VulnerabilityID": "CVE-X", "PkgName": "pyyaml", "InstalledVersion": "5.3", "FixedVersion": "5.4", "Severity": "CRITICAL", "Title": "t"}]}]}
         f = scanners.parse_trivy(d); self.assertEqual(f[0]["severity"], "CRITICAL"); self.assertEqual(f[0]["package"], "pyyaml")
